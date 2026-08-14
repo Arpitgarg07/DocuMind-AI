@@ -7,14 +7,16 @@ import sys
 jarvis_dependencies = {
     "pyttsx3": None,  # Text-to-speech engine
     "streamlit": None,  # Web app framework 
-    "google-generativeai": None,  # Google Generative AI SDK
     "python-dotenv": None,  # For loading environment variables from .env files
     "langchain": None,  # LangChain framework for building LLM applications
+    "langchain-community": None,  # Community LangChain integrations
+    "langchain-text-splitters": None,  # Text splitting utilities
+    "langchain-groq": None,  # Groq chat-model integration
+    "langchain-huggingface": None,  # Local Hugging Face embeddings
+    "sentence-transformers": None,  # Embedding model runtime
     "PyPDF2": None,  # PDF processing library
     "chromadb": None,  # ChromaDB for vector storage
     "faiss-cpu": None,  # FAISS for efficient similarity search
-    "langchain_google_genai": None,  # LangChain integration with Google Generative AI
-
 }
 
 
