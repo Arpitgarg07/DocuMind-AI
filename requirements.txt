@@ -6,6 +6,6 @@ langchain-text-splitters
 PyPDF2
 chromadb
 faiss-cpu
-langchain-groq
+langchain-ollama
 langchain-huggingface
 sentence-transformers

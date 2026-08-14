@@ -11,7 +11,7 @@ jarvis_dependencies = {
     "langchain": None,  # LangChain framework for building LLM applications
     "langchain-community": None,  # Community LangChain integrations
     "langchain-text-splitters": None,  # Text splitting utilities
-    "langchain-groq": None,  # Groq chat-model integration
+    "langchain-ollama": None,  # Local Ollama chat-model integration
     "langchain-huggingface": None,  # Local Hugging Face embeddings
     "sentence-transformers": None,  # Embedding model runtime
     "PyPDF2": None,  # PDF processing library

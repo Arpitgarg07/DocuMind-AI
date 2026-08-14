@@ -3,45 +3,33 @@ import os
 import streamlit as st
 from dotenv import load_dotenv
 from langchain_community.vectorstores import FAISS
-from langchain_groq import ChatGroq
 from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_ollama import ChatOllama
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from PyPDF2 import PdfReader
 
 
-VECTOR_STORE_PATH = "faiss_index"
+VECTOR_STORE_PATH = "faiss_index_groq_v2"
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
-GROQ_MODEL = "openai/gpt-oss-20b"
+OLLAMA_MODEL = "qwen3:8b"
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+TEXT_CHUNK_SIZE = 1800
+TEXT_CHUNK_OVERLAP = 200
+RETRIEVAL_K = 3
+MAX_CONTEXT_CHARS = 9000
+MAX_OUTPUT_TOKENS = 600
 
 load_dotenv(override=True)
 
 
-def get_groq_api_key():
-    api_key = os.getenv("GROQ_API_KEY", "").strip()
-    if len(api_key) >= 2 and api_key[0] == api_key[-1] and api_key[0] in ("'", '"'):
-        api_key = api_key[1:-1].strip()
-    if api_key:
-        os.environ["GROQ_API_KEY"] = api_key
-    return api_key
-
-
-def ensure_groq_api_key():
-    api_key = get_groq_api_key()
-    if not api_key:
-        st.error("Missing GROQ_API_KEY in .env. Add a Groq API key, then rerun the app.")
-        st.stop()
-    if not api_key.startswith("gsk_"):
-        st.error("The GROQ_API_KEY in .env does not look valid. Groq API keys start with gsk_.")
-        st.stop()
-    return api_key
-
-
-def show_groq_api_error(error):
+def show_ollama_error(error):
     message = str(error).lower()
-    if "api key" in message or "authentication" in message or "unauthorized" in message:
-        st.error("Groq rejected your GROQ_API_KEY. Replace it in .env with an active key, then rerun the app.")
+    if "connection refused" in message or "connect" in message:
+        st.error("Ollama is not running. Start Ollama, then run: ollama pull qwen3:8b")
+    elif "not found" in message and OLLAMA_MODEL in message:
+        st.error("The local model is missing. Run: ollama pull qwen3:8b")
     else:
-        st.error(f"Groq request failed: {error}")
+        st.error(f"Ollama request failed: {error}")
     st.stop()
 
 
@@ -60,7 +48,10 @@ def get_pdf_text(pdf_docs):
 
 
 def get_text_chunks(text):
-    text_splitter = RecursiveCharacterTextSplitter(chunk_size=10000, chunk_overlap=1000)
+    text_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=TEXT_CHUNK_SIZE,
+        chunk_overlap=TEXT_CHUNK_OVERLAP,
+    )
     return text_splitter.split_text(text)
 
 
@@ -70,10 +61,11 @@ def get_vector_store(text_chunks):
 
 
 def get_conversational_model():
-    return ChatGroq(
-        model=GROQ_MODEL,
+    return ChatOllama(
+        model=OLLAMA_MODEL,
+        base_url=OLLAMA_BASE_URL,
         temperature=0.3,
-        api_key=get_groq_api_key(),
+        num_predict=MAX_OUTPUT_TOKENS,
     )
 
 
@@ -88,8 +80,8 @@ def user_input(user_question):
         st.warning("Upload and process at least one PDF before asking a question.")
         return
 
-    docs = vector_store.similarity_search(user_question)
-    context = "\n\n".join(doc.page_content for doc in docs)
+    docs = vector_store.similarity_search(user_question, k=RETRIEVAL_K)
+    context = "\n\n".join(doc.page_content for doc in docs)[:MAX_CONTEXT_CHARS]
     prompt = f"""
 Answer the question using only the PDF context below. If the answer is not in the context, say so.
 
@@ -105,15 +97,14 @@ Answer:
     try:
         response = get_conversational_model().invoke(prompt)
     except Exception as error:
-        show_groq_api_error(error)
+        show_ollama_error(error)
 
     st.write("Reply:", response.content)
 
 
 def main():
     st.set_page_config(page_title="Chat PDF")
-    ensure_groq_api_key()
-    st.header("Chat with PDF using Groq")
+    st.header("Chat with PDF using Ollama")
 
     user_question = st.text_input("Ask a question about your PDF files")
     if user_question:
