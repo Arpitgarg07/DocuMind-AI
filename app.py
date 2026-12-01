@@ -9,6 +9,9 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from PyPDF2 import PdfReader
 
 
+load_dotenv(override=True)
+
+
 VECTOR_STORE_PATH = "faiss_index_groq_v2"
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 OLLAMA_MODEL = "qwen3:8b"
@@ -18,8 +21,6 @@ TEXT_CHUNK_OVERLAP = 200
 RETRIEVAL_K = 3
 MAX_CONTEXT_CHARS = 9000
 MAX_OUTPUT_TOKENS = 600
-
-load_dotenv(override=True)
 
 
 def show_ollama_error(error):
